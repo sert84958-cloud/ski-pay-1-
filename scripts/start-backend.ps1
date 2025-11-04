@@ -38,8 +38,25 @@ if (Test-Path "requirements.txt") {
     pip install -r requirements.txt
 }
 
-Write-Host "[INFO] Starting uvicorn as a background process..."
-$proc = Start-Process -FilePath .\.venv\Scripts\python.exe -ArgumentList '-m','uvicorn','server:app','--host','0.0.0.0','--port','8000' -PassThru
+# Determine port: prefer PORT from backend/.env if present, otherwise default to 8000
+$Port = 8000
+$envFile = Join-Path $BackendDir '.env'
+if (Test-Path $envFile) {
+    try {
+        $envLines = Get-Content $envFile | Where-Object { $_ -match '=' }
+        foreach ($line in $envLines) {
+            if ($line -match '^[\s]*PORT[\s]*=[\s]*(\d+)[\s]*$') {
+                $Port = [int]$matches[1]
+                break
+            }
+        }
+    } catch {
+        Write-Host "[WARN] Failed to parse ${envFile}: $($_.Exception.Message)"
+    }
+}
+
+Write-Host "[INFO] Starting uvicorn as a background process on port $Port..."
+$proc = Start-Process -FilePath .\.venv\Scripts\python.exe -ArgumentList '-m','uvicorn','server:app','--host','0.0.0.0','--port',$Port -PassThru
 $proc.Id | Out-File -FilePath "..\scripts\backend.pid" -Encoding ascii
 Write-Host "[INFO] Backend started. PID: $($proc.Id). PID saved to scripts\backend.pid"
 

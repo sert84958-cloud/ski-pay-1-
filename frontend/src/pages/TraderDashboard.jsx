@@ -60,7 +60,9 @@ const TraderDashboard = () => {
       const res = await axios.get(`${API_URL}/api/trader/transactions`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setTransactions(res.data);
+      // sort newest first
+      const sorted = res.data.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      setTransactions(sorted);
     } catch (error) {
       toast.error('Ошибка загрузки транзакций');
     }
@@ -391,14 +393,14 @@ const TraderDashboard = () => {
         {pendingTransactions.length > 0 && (
           <div className="glass-card rounded-2xl p-6 mb-6 animate-fade-in">
             <h3 className="text-xl font-semibold mb-4">Ожидают подтверждения</h3>
-            <div className="space-y-3">
+            <div className="max-h-[520px] overflow-y-auto space-y-3">
               {pendingTransactions.map((tx) => (
                 <div key={tx.id} className="glass-card rounded-xl p-4 hover-lift">
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
                         <Clock className="h-5 w-5 text-yellow-600" />
-                        <span className="font-semibold">{tx.amount.toFixed(2)} UAH</span>
+                        <span className="font-semibold">{(tx.amount_to_pay ?? tx.amount).toFixed(2)} UAH</span>
                       </div>
                       {tx.card && (
                         <p className="text-sm text-gray-600">
@@ -429,7 +431,7 @@ const TraderDashboard = () => {
 
         <div className="glass-card rounded-2xl p-6 animate-fade-in">
           <h3 className="text-xl font-semibold mb-4">Завершённые транзакции</h3>
-          <div className="space-y-3">
+          <div className="max-h-[520px] overflow-y-auto space-y-3">
             {completedTransactions.length === 0 ? (
               <p className="text-center text-gray-500 py-8">Нет завершённых транзакций</p>
             ) : (
@@ -439,7 +441,7 @@ const TraderDashboard = () => {
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
                         <CheckCircle className="h-5 w-5 text-green-600" />
-                        <span className="font-semibold">{tx.amount.toFixed(2)} UAH</span>
+                        <span className="font-semibold">{(tx.amount_to_pay ?? tx.amount).toFixed(2)} UAH</span>
                       </div>
                       {tx.card && (
                         <p className="text-sm text-gray-600">

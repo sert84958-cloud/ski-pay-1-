@@ -107,6 +107,7 @@ class Transaction(BaseModel):
     trader_id: str
     card_id: str
     amount: float  # Amount in UAH with commission that user pays
+    amount_to_pay: float = 0.0  # Amount that user pays (with commission) - stored for clarity
     usdt_requested: float = 0.0  # Amount of USDT user requested
     usdt_amount: float = 0.0  # Actual USDT amount sent to user (same as requested)
     currency: str = "UAH"
@@ -447,7 +448,7 @@ async def trader_confirm_payment(transaction_id: str, user: dict = Depends(requi
         "message": "Payment confirmed and USDT sent",
         "usdt_sent_to_user": round(usdt_requested, 2),
         "usdt_deducted_from_trader": round(usdt_to_deduct, 2),
-        "uah_received": txn['amount'],
+        "uah_received": txn.get('amount_to_pay', txn.get('amount')),
         "rate": usd_to_uah_rate
     }
     
@@ -519,6 +520,7 @@ async def request_card(data: TransactionRequest, user: dict = Depends(get_curren
         trader_id=available_card['trader_id'],
         card_id=available_card['id'],
         amount=round(data.amount, 2),  # Сумма БЕЗ комиссии
+        amount_to_pay=round(amount_to_pay, 2),  # Сумма К ОПЛАТЕ (с комиссией)
         usdt_requested=round(usdt_to_receive, 2),
         currency=data.currency
     )
@@ -842,7 +844,7 @@ async def get_stats(user: dict = Depends(get_current_user)):
             today_profit = 0
             
             for txn in today_transactions:
-                uah_received = txn.get('amount', 0)
+                uah_received = txn.get('amount_to_pay', txn.get('amount', 0))
                 usdt_sent = txn.get('usdt_requested', 0)
                 # Profit = UAH received - (USDT sent * 1.04 * rate)
                 usdt_cost = usdt_sent * 1.04 * usd_to_uah_rate
@@ -859,7 +861,7 @@ async def get_stats(user: dict = Depends(get_current_user)):
             
             total_profit = 0
             for txn in all_transactions:
-                uah_received = txn.get('amount', 0)
+                uah_received = txn.get('amount_to_pay', txn.get('amount', 0))
                 usdt_sent = txn.get('usdt_requested', 0)
                 usdt_cost = usdt_sent * 1.04 * usd_to_uah_rate
                 profit = uah_received - usdt_cost

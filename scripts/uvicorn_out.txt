@@ -1,0 +1,1 @@
+INFO:     127.0.0.1:60252 - "GET /api/settings/public HTTP/1.1" 500 Internal Server Error

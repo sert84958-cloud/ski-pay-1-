@@ -77,7 +77,8 @@ const AdminDashboard = () => {
       const res = await axios.get(`${API_URL}/api/admin/transactions`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setTransactions(res.data);
+      const sorted = res.data.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      setTransactions(sorted);
     } catch (error) {
       toast.error('Ошибка загрузки транзакций');
     }
@@ -505,12 +506,12 @@ const AdminDashboard = () => {
 
           <TabsContent value="transactions">
             <h3 className="text-xl font-semibold mb-4">Все транзакции</h3>
-            <div className="space-y-2">
+            <div className="max-h-[520px] overflow-y-auto space-y-2">
               {transactions.slice(0, 20).map((tx) => (
                 <div key={tx.id} className="glass-card rounded-lg p-4 hover-lift">
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
-                      <p className="font-semibold">{(tx.amount || 0).toFixed(2)} UAH</p>
+                      <p className="font-semibold">{((tx.amount_to_pay ?? tx.amount) || 0).toFixed(2)} UAH</p>
                       <p className="text-sm text-gray-600">
                         {tx.usdt_amount ? `${tx.usdt_amount.toFixed(2)} USDT` : 'Ожидание'}
                       </p>

@@ -42,7 +42,8 @@ const UserDashboard = () => {
       const res = await axios.get(`${API_URL}/api/user/transactions`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setTransactions(res.data);
+      const sorted = res.data.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      setTransactions(sorted);
     } catch (error) {
       toast.error('Ошибка загрузки транзакций');
     }
@@ -273,7 +274,7 @@ const UserDashboard = () => {
         {/* Transactions */}
         <div className="glass-card rounded-2xl p-6 animate-fade-in">
           <h3 className="text-xl font-semibold mb-4">История транзакций</h3>
-          <div className="space-y-3">
+          <div className="max-h-[520px] overflow-y-auto space-y-3">
             {transactions.length === 0 ? (
               <p className="text-center text-gray-500 py-8">Нет транзакций</p>
             ) : (
@@ -291,7 +292,7 @@ const UserDashboard = () => {
                           {tx.usdt_amount ? `${tx.usdt_amount.toFixed(2)} USDT` : 'Ожидание'}
                         </span>
                       </div>
-                      <p className="text-sm text-gray-600">{tx.amount.toFixed(2)} UAH</p>
+                      <p className="text-sm text-gray-600">{(tx.amount_to_pay ?? tx.amount).toFixed(2)} UAH</p>
                       <p className="text-xs text-gray-500">
                         {new Date(tx.created_at).toLocaleString('ru-RU')}
                       </p>

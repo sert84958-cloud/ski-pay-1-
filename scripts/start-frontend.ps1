@@ -57,8 +57,24 @@ try {
 }
 
 Write-Info "Starting frontend dev server (yarn start) in a separate process..."
-# Set env var for this session run
-$env:REACT_APP_BACKEND_URL = 'http://localhost:8000'
+# Determine backend port from backend/.env if present, else default to 8000
+$backendPort = 8000
+$backendEnvFile = Join-Path (Split-Path -Parent $PSScriptRoot) 'backend\.env'
+if (Test-Path $backendEnvFile) {
+    try {
+        $lines = Get-Content $backendEnvFile | Where-Object { $_ -match '=' }
+        foreach ($l in $lines) {
+            if ($l -match '^[\s]*PORT[\s]*=[\s]*(\d+)[\s]*$') {
+                $backendPort = [int]$matches[1]
+                break
+            }
+        }
+    } catch {
+        Write-Info "Could not parse backend .env, using default port $backendPort"
+    }
+}
+# Set env var for this session run (frontend will read REACT_APP_BACKEND_URL at build/runtime)
+$env:REACT_APP_BACKEND_URL = "http://localhost:$backendPort"
 
 # Robust Windows detection and use yarn.cmd on Windows to avoid opening the yarn.ps1 wrapper in an editor
 $runningOnWindows = $false
